@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dots</title>
+<meta name="description" content="Connect two dots. Close a square, keep it, and go again.">
+<meta name="theme-color" content="#fafbfc">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M8 24V8h16v16' fill='none' stroke='%231a54cc' stroke-width='3'/><path d='M8 24h16' stroke='%23d1242e' stroke-width='3'/><g fill='%2329303d'><circle cx='8' cy='8' r='4'/><circle cx='24' cy='8' r='4'/><circle cx='8' cy='24' r='4'/><circle cx='24' cy='24' r='4'/></g></svg>">
+<style>
+  :root { color-scheme: light; --sheet: #fafbfc; --ink: #29303d;
+    --hand: "Noteworthy", "Bradley Hand", "Segoe Print", "Comic Sans MS", cursive; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; height: 100dvh; background: var(--sheet); color: var(--ink);
+    font: 16px/1.4 system-ui, sans-serif; }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  .btn { min-height: 44px; padding: 0 clamp(10px, 3vw, 18px); white-space: nowrap; background: #fff; border: 1px solid #aeb5c0; border-radius: 8px; }
+  .btn:hover { background: #eef1f5; }
+  .btn:disabled { opacity: .4; cursor: default; }
+  .primary { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .primary:hover { background: #3d4658; }
+  :focus-visible { outline: 3px solid #1a54cc; outline-offset: 2px; }
+
+  #setup { min-height: 100%; padding: 24px 16px; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 28px; }
+  h1 { font: 700 72px/1.1 var(--hand); margin: 0; text-align: center; }
+  #setup p { margin: 4px 0 0; text-align: center; }
+  #players { display: grid; gap: 20px; }
+  .player { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: center; }
+  .player input { width: 190px; height: 44px; padding: 0 12px; background: #fff; border: 1px solid #aeb5c0; border-radius: 8px; }
+  .pens { display: flex; }
+  .pen { width: 44px; height: 44px; padding: 0; border: 0; background: none; display: grid; place-items: center; border-radius: 50%; }
+  .pen i { width: 26px; height: 26px; border-radius: 50%; background: var(--pen); }
+  .pen[aria-pressed=true] i { box-shadow: 0 0 0 3px var(--sheet), 0 0 0 5px var(--ink); }
+  .pen:disabled { opacity: .2; cursor: default; }
+  fieldset { border: 0; margin: 0; padding: 0; }
+  fieldset label { display: flex; gap: 10px; align-items: center; min-height: 36px; }
+
+  #game { height: 100%; display: flex; flex-direction: column; align-items: center; gap: 8px;
+    padding: 12px max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+  #scores { width: 100%; max-width: 640px; display: flex; justify-content: space-between; gap: 16px; }
+  .score { flex: 0 1 200px; min-width: 0; text-align: center; font-family: var(--hand); font-weight: 700; }
+  .score span { display: block; font-size: 20px; line-height: 1.7; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .score b { display: block; font-size: 40px; line-height: 1.15; }
+  .score::after { content: ""; display: block; width: 72px; height: 4px; margin: auto; border-radius: 2px; }
+  .score.active::after { background: currentColor; }
+  #status { font: 700 24px/1.4 var(--hand); text-align: center; max-width: 100%; overflow-wrap: anywhere; }
+  #board { flex: 1; min-height: 0; width: 100%; touch-action: none; user-select: none; -webkit-user-select: none; }
+  #board path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  #board text { font-family: var(--hand); font-weight: 700; font-size: .42px; text-anchor: middle; dominant-baseline: central; }
+  .draw { stroke-dasharray: 1 2; animation: draw .18s ease-out backwards; }
+  .fill { animation-duration: .45s; animation-delay: .15s; }
+  @keyframes draw { from { stroke-dashoffset: 1; } }
+  @media (prefers-reduced-motion: reduce) { .draw { animation: none; } }
+  #buttons { width: 100%; display: flex; gap: 8px; }
+  #undo { margin-right: auto; }
+  dialog { border: 1px solid #aeb5c0; border-radius: 12px; padding: 24px; max-width: 340px; color: var(--ink); }
+  dialog::backdrop { background: rgb(41 48 61 / .4); }
+  dialog h2 { margin: 0 0 4px; font-size: 18px; }
+  dialog p { margin: 0 0 20px; }
+  dialog form { display: flex; gap: 8px; justify-content: flex-end; }
+</style>
+</head>
+<body>
+<form id="setup">
+  <header><h1>Dots</h1><p>Connect two dots. Close a square, keep it, and go again.</p></header>
+  <div id="players"></div>
+  <fieldset>
+    <legend>Board</legend>
+    <label><input type="radio" name="size" value="4"> Quick (5 × 5 dots)</label>
+    <label><input type="radio" name="size" value="6" checked> Classic (7 × 7 dots)</label>
+    <label><input type="radio" name="size" value="9"> Long (10 × 10 dots)</label>
+  </fieldset>
+  <button class="btn primary">Start Game</button>
+</form>
+
+<main id="game" hidden>
+  <div id="scores"></div>
+  <div id="status" role="status"></div>
+  <svg id="board" role="img" aria-label="Game board"></svg>
+  <div id="buttons">
+    <button class="btn" id="undo">Undo Line</button>
+    <button class="btn" id="new">New Game</button>
+    <button class="btn primary" id="again">Play Again</button>
+  </div>
+</main>
+
+<dialog id="leave">
+  <h2>Leave this game?</h2>
+  <p>The squares on this board will be lost.</p>
+  <form method="dialog">
+    <button class="btn">Keep Playing</button>
+    <button class="btn primary" id="confirm-leave">Leave Game</button>
+  </form>
+</dialog>
+
+<script src="rules.js"></script>
+<script>
+const PENS = { blue: '#1a54cc', red: '#d1242e', green: '#0d8047', purple: '#8033b3', orange: '#cc6105', black: '#212126' };
+const $ = id => document.getElementById(id);
+const board = $('board');
+let players = [{ name: '', pen: 'blue' }, { name: '', pen: 'red' }];
+let game = null, goesAgain = false, nextStarter = 0;
+
+const nameOf = i => players[i].name.trim() || `Player ${i + 1}`;
+const colorOf = i => PENS[players[i].pen];
+/** Initial to write in a square, or the player's number if initials clash. */
+function markOf(i) {
+  const initials = players.map((_, p) => [...nameOf(p)][0].toUpperCase());
+  return new Set(initials).size === initials.length ? initials[i] : String(i + 1);
+}
+function el(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+}
+
+// Setup screen
+function renderSetup() {
+  $('players').replaceChildren(...players.map((player, i) => {
+    const input = el('input', { value: player.name, placeholder: `Player ${i + 1}`, maxLength: 20, autocomplete: 'off' });
+    input.setAttribute('aria-label', `Player ${i + 1} name`);
+    input.oninput = () => { player.name = input.value; };
+    const pens = Object.entries(PENS).map(([pen, color]) => {
+      const button = el('button', { type: 'button', className: 'pen', id: `pen-${i}-${pen}`, title: pen }, el('i'));
+      button.style.setProperty('--pen', color);
+      button.setAttribute('aria-label', `${pen} pen for player ${i + 1}`);
+      button.setAttribute('aria-pressed', player.pen === pen);
+      button.disabled = players.some(p => p !== player && p.pen === pen);
+      button.onclick = () => { player.pen = pen; renderSetup(); $(button.id).focus(); };
+      return button;
+    });
+    return el('div', { className: 'player' }, input, el('div', { className: 'pens' }, ...pens));
+  }));
+}
+
+function start(size) {
+  game = new DotsGame(size, players.length, nextStarter);
+  nextStarter = (nextStarter + 1) % players.length;
+  goesAgain = false;
+  openBoard();
+}
+function backToSetup() {
+  game = null;
+  nextStarter = 0;
+  save();
+  $('game').hidden = true;
+  $('setup').hidden = false;
+  renderSetup();
+}
+
+// Drawing. Board units: one square is 1, the first dot is at (0, 0).
+let drawn = new Map(), ink, dots, previewPath;
+
+function svg(tag, attributes, parent) {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [k, v] of Object.entries(attributes)) node.setAttribute(k, v);
+  parent?.append(node);
+  return node;
+}
+/** Repeatable pseudo-random wobble in -1...1, so strokes look hand-drawn but never jitter. */
+function wobble(seed) {
+  const v = Math.sin(seed * 12.9898 + 4.1) * 43758.5453;
+  return (v - Math.floor(v)) * 2 - 1;
+}
+function linePath(line) {
+  const { dir, row, col } = DotsGame.parse(line);
+  const seed = row * 101 + col * 7 + (dir === 'a' ? 0 : 5003);
+  const at = (along, off) => dir === 'a' ? `${col + along} ${row + off}` : `${col + off} ${row + along}`;
+  return `M${at(0, 0)}C${at(.33, wobble(seed) * .05)} ${at(.67, wobble(seed + 1) * .05)} ${at(1, 0)}`;
+}
+function scribblePath(row, col) {
+  const passes = 15, seed = row * 31 + col;
+  const at = (x, y) => `${(col + .12 + x * .76).toFixed(3)} ${(row + .12 + y * .76).toFixed(3)}`;
+  let path = `M${at(0, 0)}`;
+  for (let i = 1; i <= passes; i++) {
+    const t = 2 * i / (passes + 1) + wobble(seed * 17 + i) * .03;
+    const low = Math.max(0, t - 1), high = Math.min(1, t);
+    path += 'L' + (i % 2 ? at(high, low) : at(low, high));
+  }
+  return path + 'L' + at(1, 1);
+}
+function openBoard() {
+  const n = game.size;
+  $('setup').hidden = true;
+  $('game').hidden = false;
+  board.setAttribute('viewBox', `-.5 -.5 ${n + 1} ${n + 1}`);
+  board.replaceChildren();
+  drawn = new Map();
+  previewPath = svg('path', { 'stroke-width': .08, opacity: .3 }, board);
+  ink = svg('g', {}, board);
+  dots = svg('g', { fill: '#29303d' }, board);
+  for (let r = 0; r <= n; r++) for (let c = 0; c <= n; c++) svg('circle', { cx: c, cy: r, r: Math.max(.07, n * .012) }, dots);
+  render();
+}
+/** Adds whatever is new and removes whatever was undone, so only new ink animates. */
+function render() {
+  const keep = new Set();
+  const ensure = (key, make) => { keep.add(key); if (!drawn.has(key)) drawn.set(key, make()); return drawn.get(key); };
+  for (const [box, owner] of game.owners) ensure(`box ${box}`, () => {
+    const [row, col] = box.split(',').map(Number), g = svg('g', {});
+    svg('path', { d: scribblePath(row, col), pathLength: 1, class: 'draw fill', stroke: colorOf(owner), 'stroke-width': .06, opacity: .35 }, g);
+    svg('text', { x: col + .5, y: row + .5, fill: colorOf(owner) }, g).textContent = markOf(owner);
+    ink.prepend(g);
+    return g;
+  });
+  for (const [line, owner] of game.lines) {
+    const path = ensure(line, () => svg('path', { d: linePath(line), pathLength: 1, class: 'draw', stroke: colorOf(owner) }, ink));
+    path.setAttribute('stroke-width', line === game.moves.at(-1) && !game.isOver ? .11 : .065);
+  }
+  for (const [key, node] of drawn) if (!keep.has(key)) { node.remove(); drawn.delete(key); }
+
+  const scores = game.scores, winners = game.winners;
+  $('scores').replaceChildren(...players.map((_, i) => {
+    const node = el('div', { className: 'score' }, el('span', { textContent: nameOf(i) }), el('b', { textContent: scores[i] }));
+    node.style.color = colorOf(i);
+    node.classList.toggle('active', !game.isOver && game.currentPlayer === i);
+    return node;
+  }));
+  const featured = game.isOver ? (winners.length === 1 ? winners[0] : null) : game.currentPlayer;
+  $('status').textContent = featured === null ? "It's a tie!"
+    : nameOf(featured) + (game.isOver ? ' wins!' : goesAgain ? ' goes again!' : "'s turn");
+  $('status').style.color = featured === null ? '' : colorOf(featured);
+  $('undo').disabled = !game.moves.length;
+  $('again').hidden = !game.isOver;
+  board.setAttribute('aria-label', `Game board, ${game.lines.size} lines drawn`);
+  preview(null);
+  save();
+}
+function preview(line) {
+  const show = line && game.canPlay(line);
+  previewPath.setAttribute('d', show ? linePath(line) : '');
+  previewPath.setAttribute('stroke', colorOf(game.currentPlayer));
+}
+
+// Pen: click between two dots, or press on one dot and pull to the next.
+let press = null;
+function point(event) {
+  const p = new DOMPoint(event.clientX, event.clientY).matrixTransform(board.getScreenCTM().inverse());
+  return [p.x, p.y];
+}
+board.onpointerdown = e => {
+  if (!e.isPrimary || e.button !== 0) return;
+  board.setPointerCapture(e.pointerId);
+  press = point(e);
+  preview(game.lineFrom(...press, ...press));
+};
+board.onpointermove = e => {
+  if (e.isPrimary) preview(press ? game.lineFrom(...press, ...point(e)) : game.lineAt(...point(e)));
+};
+board.onpointerup = e => {
+  if (!e.isPrimary || !press) return;
+  const line = game.lineFrom(...press, ...point(e));
+  press = null;
+  preview(null);
+  const closed = line && game.play(line);
+  if (closed) { goesAgain = closed.length > 0; render(); }
+};
+board.onpointercancel = () => { press = null; preview(null); };
+board.onpointerleave = () => { if (!press) preview(null); };
+
+// Buttons
+$('setup').onsubmit = e => { e.preventDefault(); start(+new FormData(e.target).get('size')); };
+function undo() { if (game?.moves.length) { game = game.undone(); goesAgain = false; render(); } }
+$('undo').onclick = undo;
+$('again').onclick = () => start(game.size);
+$('new').onclick = () => { if (game.isOver || !game.moves.length) backToSetup(); else $('leave').showModal(); };
+$('confirm-leave').onclick = backToSetup;
+addEventListener('keydown', e => {
+  if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key === 'z' && game && !$('leave').open) { e.preventDefault(); undo(); }
+});
+
+// A refresh or a phone closing the tab shouldn't lose the game. Stored only in this browser.
+function save() {
+  try {
+    if (!game) return localStorage.removeItem('dots');
+    const { size, playerCount, startingPlayer, moves } = game;
+    localStorage.setItem('dots', JSON.stringify({ players, nextStarter, game: { size, playerCount, startingPlayer, moves } }));
+  } catch { /* storage unavailable: play on without it */ }
+}
+renderSetup();
+try {
+  const saved = JSON.parse(localStorage.getItem('dots'));
+  if (saved) {
+    ({ players, nextStarter } = saved);
+    game = DotsGame.replay(saved.game);
+    openBoard();
+  }
+} catch { backToSetup(); }
+</script>
+</body>
+</html>
