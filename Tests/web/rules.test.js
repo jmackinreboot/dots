@@ -7,18 +7,22 @@ const shuffled = a => a.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0])
 const every = fn => { for (const shape in SHAPES) for (const size of SHAPES[shape].sizes) fn(shape, size); };
 const mid = (g, l) => { const { a, b } = g.board.lines[l], [p, q] = [g.board.dots[a], g.board.dots[b]]; return [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; };
 
-test('boards fit together: right counts, unit lines, no gaps', () => {
-  const sides = { square: 4, triangle: 3, hexagon: 6 };
+test('boards fit together: right counts, line lengths, no gaps', () => {
+  const count = { square: n => n * n, triangle: n => 2 * n * n, hexagon: n => n * n, octagon: n => n * n + (n - 1) ** 2,
+    slice: n => 2 * n * n, diamond: n => 3 * n * n, brick: n => n * (n / 2 + 1), house: n => n * 2 * n + n * (2 * n - 1) };
+  assert.deepEqual(Object.keys(count), Object.keys(SHAPES));
   every((shape, size) => {
     const { dots, lines, cells } = new DotsGame(shape, size).board;
-    assert.equal(cells.length, size * size * (shape === 'triangle' ? 2 : 1));
+    assert.equal(cells.length, count[shape](size));
     assert.equal(dots.length - lines.length + cells.length, 1); // Euler: one solid piece
-    for (const c of cells) assert.equal(new Set(c.lines).size, sides[shape]);
+    for (const c of cells) assert.equal(new Set(c.lines).size, c.corners.length);
     for (const { a, b, cells: n } of lines) {
-      assert.ok(Math.abs(Math.hypot(dots[a][0] - dots[b][0], dots[a][1] - dots[b][1]) - 1) < 1e-9);
+      const length = Math.hypot(dots[a][0] - dots[b][0], dots[a][1] - dots[b][1]);
+      assert.ok(Math.abs(length - 1) < 1e-9 || (shape === 'slice' && Math.abs(length - Math.SQRT2) < 1e-9));
       assert.ok(n.length === 1 || n.length === 2);
     }
-    // Every pair of dots 1 apart can be joined, so the rule stays "connect neighbours".
+    // On these, every pair of dots 1 apart can be joined, so the rule is simply "connect neighbours".
+    if (!['square', 'triangle', 'hexagon', 'octagon'].includes(shape)) return;
     let pairs = 0;
     dots.forEach((p, i) => dots.slice(i + 1).forEach(q => { if (Math.abs(Math.hypot(p[0] - q[0], p[1] - q[1]) - 1) < 1e-6) pairs++; }));
     assert.equal(pairs, lines.length);
@@ -67,10 +71,14 @@ test('every line can be clicked, or dragged from either end', () => {
       assert.equal(g.lineFrom(p[0] + .1, p[1] - .1, x, y), l);
     });
     for (const d of g.board.dots) assert.equal(g.lineAt(...d), null);
-    for (const c of g.board.cells) assert.equal(g.lineAt(...c.center), null);
+    // The middle of a shape picks nothing, or at most one of its own sides (a slice's cut runs close by).
+    for (const c of g.board.cells) { const l = g.lineAt(...c.center); assert.ok(l === null || c.lines.includes(l)); }
   });
 });
 test('vague drags are ignored', () => {
   const g = new DotsGame('square', 4);
   for (const p of [[1, 1, 2, 2], [0, 0, -1, 0], [0, 0, 3, 0]]) assert.equal(g.lineFrom(...p), null);
+  const s = new DotsGame('slice', 3); // the cut is longer, so a drag may be too
+  assert.equal(s.lineFrom(1, 0, 4, 3), null);
+  assert.notEqual(s.lineFrom(1, 0, 2.5, 1.5), null);
 });

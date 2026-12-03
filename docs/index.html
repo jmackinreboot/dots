@@ -46,6 +46,8 @@
   .choices label:has(:focus-visible) { outline: 3px solid #1a54cc; outline-offset: 2px; }
   .choices svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
   .choices small { font-size: 13px; }
+  .shapes { display: grid; grid-template-columns: repeat(4, minmax(0, 88px)); justify-content: center; }
+  .shapes label { padding: 6px 2px; }
 
   #game { height: 100%; display: flex; flex-direction: column; align-items: center; gap: 8px;
     padding: 12px max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
@@ -89,10 +91,15 @@
   <div id="players"></div>
   <fieldset>
     <legend>Shape</legend>
-    <div class="choices">
+    <div class="choices shapes">
       <label><input type="radio" name="shape" value="square" checked><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M5 5h18v18H5z"/></svg><small>Squares</small></label>
       <label><input type="radio" name="shape" value="triangle"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M14 5l11 19H3z"/></svg><small>Triangles</small></label>
       <label><input type="radio" name="shape" value="hexagon"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M14 3l9.5 5.5v11L14 25l-9.5-5.5v-11z"/></svg><small>Honeycomb</small></label>
+      <label><input type="radio" name="shape" value="octagon"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M10 3h8l7 7v8l-7 7h-8l-7-7v-8z"/></svg><small>Octagons</small></label>
+      <label><input type="radio" name="shape" value="slice"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M5 5h18v18H5zM5 5l18 18"/></svg><small>Slices</small></label>
+      <label><input type="radio" name="shape" value="diamond"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M14 3l9.5 5.5v11L14 25l-9.5-5.5v-11zM4.5 8.5L14 14l9.5-5.5M14 14v11"/></svg><small>Diamonds</small></label>
+      <label><input type="radio" name="shape" value="brick"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M3 7h22v14H3zM3 14h22M11 7v7M18 14v7"/></svg><small>Bricks</small></label>
+      <label><input type="radio" name="shape" value="house"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M14 4l10 8v12H4V12z"/></svg><small>Houses</small></label>
     </div>
   </fieldset>
   <fieldset>
@@ -126,7 +133,7 @@
   </form>
 </dialog>
 
-<script src="rules.js?v=2"></script>
+<script src="rules.js?v=3"></script>
 <script>
 const PENS = { blue: '#1a54cc', red: '#d1242e', green: '#0d8047', purple: '#8033b3', orange: '#cc6105', black: '#212126' };
 const $ = id => document.getElementById(id);
@@ -202,6 +209,16 @@ function backToSetup() {
 
 // Drawing. Board units: neighbouring dots are 1 apart.
 const MARK_SIZE = { square: .42, triangle: .32, hexagon: .75 };
+/** For other boards, size the mark to the room between the middle of the shape and its nearest side. */
+function markSize(cell) {
+  if (MARK_SIZE[game.shape]) return MARK_SIZE[game.shape];
+  const { corners, center: [cx, cy] } = game.board.cells[cell];
+  const room = Math.min(...corners.map(([ax, ay], i) => {
+    const [bx, by] = corners[(i + 1) % corners.length];
+    return Math.abs((bx - ax) * (cy - ay) - (by - ay) * (cx - ax)) / Math.hypot(bx - ax, by - ay);
+  }));
+  return Math.min(.75, Math.max(.3, .9 * room));
+}
 let drawn = new Map(), ink, dots, previewPath;
 let penScale = 1; // bigger boards get relatively fatter lines and dots, so they stay visible on a phone
 
@@ -266,7 +283,7 @@ function render() {
   for (const [cell, owner] of game.owners) ensure(`cell ${cell}`, () => {
     const g = svg('g', {}), [x, y] = game.board.cells[cell].center;
     svg('path', { d: scribblePath(cell), pathLength: 1, class: 'draw fill', stroke: colorOf(owner), 'stroke-width': .06, opacity: .35 }, g);
-    svg('text', { x, y, fill: colorOf(owner), 'font-size': MARK_SIZE[game.shape] }, g).textContent = markOf(owner);
+    svg('text', { x, y, fill: colorOf(owner), 'font-size': markSize(cell) }, g).textContent = markOf(owner);
     ink.prepend(g);
     return g;
   });
