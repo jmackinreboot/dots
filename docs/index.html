@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Dots</title>
-<meta name="description" content="Connect two dots. Close a square, keep it, and go again.">
+<meta name="description" content="Connect two dots. Close a shape, keep it, and go again.">
 <meta name="theme-color" content="#fafbfc">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M8 24V8h16v16' fill='none' stroke='%231a54cc' stroke-width='3'/><path d='M8 24h16' stroke='%23d1242e' stroke-width='3'/><g fill='%2329303d'><circle cx='8' cy='8' r='4'/><circle cx='24' cy='8' r='4'/><circle cx='8' cy='24' r='4'/><circle cx='24' cy='24' r='4'/></g></svg>">
 <style>
@@ -35,21 +35,32 @@
   .pen i { width: 26px; height: 26px; border-radius: 50%; background: var(--pen); }
   .pen[aria-pressed=true] i { box-shadow: 0 0 0 3px var(--sheet), 0 0 0 5px var(--ink); }
   .pen:disabled { opacity: .2; cursor: default; }
-  fieldset { border: 0; margin: 0; padding: 0; }
-  fieldset label { display: flex; gap: 10px; align-items: center; min-height: 36px; }
+  fieldset { border: 0; margin: 0; padding: 0; text-align: center; }
+  legend { width: 100%; padding: 0 0 6px; }
+  .choices { display: flex; justify-content: center; gap: 8px; }
+  .choices label { position: relative; min-width: 48px; min-height: 48px; padding: 6px 12px; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; line-height: 1.25; background: #fff; border: 1px solid #aeb5c0; border-radius: 8px; cursor: pointer; }
+  .choices label:hover { background: #eef1f5; }
+  .choices input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+  .choices label:has(:checked) { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); background: #eef1f5; }
+  .choices label:has(:focus-visible) { outline: 3px solid #1a54cc; outline-offset: 2px; }
+  .choices svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+  .choices small { font-size: 13px; }
 
   #game { height: 100%; display: flex; flex-direction: column; align-items: center; gap: 8px;
     padding: 12px max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
-  #scores { width: 100%; max-width: 640px; display: flex; justify-content: space-between; gap: 16px; }
-  .score { flex: 0 1 200px; min-width: 0; text-align: center; font-family: var(--hand); font-weight: 700; }
+  #scores { width: 100%; max-width: 640px; display: flex; justify-content: space-between; gap: 8px; }
+  .score { flex: 0 1 180px; min-width: 0; text-align: center; font-family: var(--hand); font-weight: 700; }
   .score span { display: block; font-size: 20px; line-height: 1.7; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .score b { display: block; font-size: 40px; line-height: 1.15; }
-  .score::after { content: ""; display: block; width: 72px; height: 4px; margin: auto; border-radius: 2px; }
+  .score::after { content: ""; display: block; width: min(72px, 100%); height: 4px; margin: auto; border-radius: 2px; }
+  .crowd span { font-size: 16px; }
+  .crowd b { font-size: 32px; }
   .score.active::after { background: currentColor; }
   #status { font: 700 24px/1.4 var(--hand); text-align: center; max-width: 100%; overflow-wrap: anywhere; }
   #board { flex: 1; min-height: 0; width: 100%; touch-action: none; user-select: none; -webkit-user-select: none; }
   #board path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
-  #board text { font-family: var(--hand); font-weight: 700; font-size: .42px; text-anchor: middle; dominant-baseline: central; }
+  #board text { font-family: var(--hand); font-weight: 700; text-anchor: middle; dominant-baseline: central; }
   .draw { stroke-dasharray: 1 2; animation: draw .18s ease-out backwards; }
   .fill { animation-duration: .45s; animation-delay: .15s; }
   @keyframes draw { from { stroke-dashoffset: 1; } }
@@ -65,13 +76,32 @@
 </head>
 <body>
 <form id="setup">
-  <header><h1>Dots</h1><p>Connect two dots. Close a square, keep it, and go again.</p></header>
+  <header><h1>Dots</h1><p>Connect two dots. Close a shape, keep it, and go again.</p></header>
+  <fieldset>
+    <legend>Players</legend>
+    <div class="choices">
+      <label><input type="radio" name="count" value="2" checked>2</label>
+      <label><input type="radio" name="count" value="3">3</label>
+      <label><input type="radio" name="count" value="4">4</label>
+      <label><input type="radio" name="count" value="5">5</label>
+    </div>
+  </fieldset>
   <div id="players"></div>
   <fieldset>
+    <legend>Shape</legend>
+    <div class="choices">
+      <label><input type="radio" name="shape" value="square" checked><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M5 5h18v18H5z"/></svg><small>Squares</small></label>
+      <label><input type="radio" name="shape" value="triangle"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M14 5l11 19H3z"/></svg><small>Triangles</small></label>
+      <label><input type="radio" name="shape" value="hexagon"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M14 3l9.5 5.5v11L14 25l-9.5-5.5v-11z"/></svg><small>Honeycomb</small></label>
+    </div>
+  </fieldset>
+  <fieldset>
     <legend>Board</legend>
-    <label><input type="radio" name="size" value="4"> Quick (5 × 5 dots)</label>
-    <label><input type="radio" name="size" value="6" checked> Classic (7 × 7 dots)</label>
-    <label><input type="radio" name="size" value="9"> Long (10 × 10 dots)</label>
+    <div class="choices">
+      <label><input type="radio" name="size" value="0">Quick<small></small></label>
+      <label><input type="radio" name="size" value="1" checked>Classic<small></small></label>
+      <label><input type="radio" name="size" value="2">Long<small></small></label>
+    </div>
   </fieldset>
   <button class="btn primary">Start Game</button>
 </form>
@@ -89,14 +119,14 @@
 
 <dialog id="leave">
   <h2>Leave this game?</h2>
-  <p>The squares on this board will be lost.</p>
+  <p>The shapes on this board will be lost.</p>
   <form method="dialog">
     <button class="btn">Keep Playing</button>
     <button class="btn primary" id="confirm-leave">Leave Game</button>
   </form>
 </dialog>
 
-<script src="rules.js"></script>
+<script src="rules.js?v=2"></script>
 <script>
 const PENS = { blue: '#1a54cc', red: '#d1242e', green: '#0d8047', purple: '#8033b3', orange: '#cc6105', black: '#212126' };
 const $ = id => document.getElementById(id);
@@ -119,6 +149,7 @@ function el(tag, props = {}, ...children) {
 
 // Setup screen
 function renderSetup() {
+  document.querySelector(`[name=count][value="${players.length}"]`).checked = true;
   $('players').replaceChildren(...players.map((player, i) => {
     const input = el('input', { value: player.name, placeholder: `Player ${i + 1}`, maxLength: 20, autocomplete: 'off' });
     input.setAttribute('aria-label', `Player ${i + 1} name`);
@@ -136,8 +167,26 @@ function renderSetup() {
   }));
 }
 
-function start(size) {
-  game = new DotsGame(size, players.length, nextStarter);
+const choice = name => new FormData($('setup')).get(name);
+function renderSizes() {
+  const { sizes, plural } = SHAPES[choice('shape')];
+  document.querySelectorAll('[name=size]').forEach((input, i) => {
+    input.parentNode.querySelector('small').textContent = `${makeBoard(choice('shape'), sizes[i]).cells.length} ${plural}`;
+  });
+}
+/** Newcomers get the first pen nobody is holding. */
+function setPlayerCount(count) {
+  while (players.length > count) players.pop();
+  while (players.length < count) players.push({ name: '', pen: Object.keys(PENS).find(pen => !players.some(p => p.pen === pen)) });
+  renderSetup();
+}
+$('setup').onchange = e => {
+  if (e.target.name === 'count') setPlayerCount(+e.target.value);
+  if (e.target.name === 'shape') renderSizes();
+};
+
+function start(shape, size) {
+  game = new DotsGame(shape, size, players.length, nextStarter);
   nextStarter = (nextStarter + 1) % players.length;
   goesAgain = false;
   openBoard();
@@ -151,8 +200,10 @@ function backToSetup() {
   renderSetup();
 }
 
-// Drawing. Board units: one square is 1, the first dot is at (0, 0).
+// Drawing. Board units: neighbouring dots are 1 apart.
+const MARK_SIZE = { square: .42, triangle: .32, hexagon: .75 };
 let drawn = new Map(), ink, dots, previewPath;
+let penScale = 1; // bigger boards get relatively fatter lines and dots, so they stay visible on a phone
 
 function svg(tag, attributes, parent) {
   const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
@@ -166,49 +217,62 @@ function wobble(seed) {
   return (v - Math.floor(v)) * 2 - 1;
 }
 function linePath(line) {
-  const { dir, row, col } = DotsGame.parse(line);
-  const seed = row * 101 + col * 7 + (dir === 'a' ? 0 : 5003);
-  const at = (along, off) => dir === 'a' ? `${col + along} ${row + off}` : `${col + off} ${row + along}`;
-  return `M${at(0, 0)}C${at(.33, wobble(seed) * .05)} ${at(.67, wobble(seed + 1) * .05)} ${at(1, 0)}`;
+  const { a, b } = game.board.lines[line], [ax, ay] = game.board.dots[a], [bx, by] = game.board.dots[b];
+  const at = (along, off) => `${ax + (bx - ax) * along - (by - ay) * off} ${ay + (by - ay) * along + (bx - ax) * off}`;
+  return `M${at(0, 0)}C${at(.33, wobble(line * 2) * .05)} ${at(.67, wobble(line * 2 + 1) * .05)} ${at(1, 0)}`;
 }
-function scribblePath(row, col) {
-  const passes = 15, seed = row * 31 + col;
-  const at = (x, y) => `${(col + .12 + x * .76).toFixed(3)} ${(row + .12 + y * .76).toFixed(3)}`;
-  let path = `M${at(0, 0)}`;
-  for (let i = 1; i <= passes; i++) {
-    const t = 2 * i / (passes + 1) + wobble(seed * 17 + i) * .03;
-    const low = Math.max(0, t - 1), high = Math.min(1, t);
-    path += 'L' + (i % 2 ? at(high, low) : at(low, high));
+/** Diagonal back-and-forth colouring, a little inside the shape's sides. */
+function scribblePath(cell) {
+  const { corners, center: [cx, cy] } = game.board.cells[cell];
+  const points = corners.map(([x, y]) => [cx + (x - cx) * .76, cy + (y - cy) * .76]);
+  const depth = ([x, y]) => x + y; // how far along the sweep, from top left to bottom right
+  const first = Math.min(...points.map(depth)), last = Math.max(...points.map(depth));
+  const passes = Math.round((last - first) / .1), path = [];
+  for (let i = 0; i <= passes; i++) {
+    const inner = i > 0 && i < passes ? wobble(cell * 17 + i) * .02 : 0;
+    const t = first + (last - first) * (.02 + .96 * i / passes) + inner;
+    const hits = points.flatMap((p, k) => {
+      const q = points[(k + 1) % points.length], dp = depth(p), dq = depth(q);
+      if ((dp < t) === (dq < t)) return [];
+      const f = (t - dp) / (dq - dp);
+      return [[p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f]];
+    }).sort((p, q) => p[0] - q[0]);
+    if (hits.length) path.push(hits.at(i % 2 ? 0 : -1).map(v => v.toFixed(3)).join(' '));
   }
-  return path + 'L' + at(1, 1);
+  return 'M' + path.join('L');
 }
 function openBoard() {
-  const n = game.size;
+  const { dots: places } = game.board, xs = places.map(p => p[0]), ys = places.map(p => p[1]);
+  const left = Math.min(...xs), top = Math.min(...ys), width = Math.max(...xs) - left, height = Math.max(...ys) - top;
   $('setup').hidden = true;
   $('game').hidden = false;
-  board.setAttribute('viewBox', `-.5 -.5 ${n + 1} ${n + 1}`);
+  board.setAttribute('viewBox', `${left - .5} ${top - .5} ${width + 1} ${height + 1}`);
   board.replaceChildren();
   drawn = new Map();
-  previewPath = svg('path', { 'stroke-width': .08, opacity: .3 }, board);
+  penScale = Math.min(2, Math.max(1, width / 6));
+  // On a square grid the neighbours are obvious; on the others, pencil in where lines can go.
+  if (game.shape !== 'square') svg('path', { stroke: '#dde2e9', 'stroke-width': .025 * penScale,
+    d: game.board.lines.map(({ a, b }) => `M${places[a].join(' ')}L${places[b].join(' ')}`).join('') }, board);
+  previewPath = svg('path', { 'stroke-width': .08 * penScale, opacity: .3 }, board);
   ink = svg('g', {}, board);
   dots = svg('g', { fill: '#29303d' }, board);
-  for (let r = 0; r <= n; r++) for (let c = 0; c <= n; c++) svg('circle', { cx: c, cy: r, r: Math.max(.07, n * .012) }, dots);
+  for (const [cx, cy] of places) svg('circle', { cx, cy, r: .07 * penScale }, dots);
   render();
 }
 /** Adds whatever is new and removes whatever was undone, so only new ink animates. */
 function render() {
   const keep = new Set();
   const ensure = (key, make) => { keep.add(key); if (!drawn.has(key)) drawn.set(key, make()); return drawn.get(key); };
-  for (const [box, owner] of game.owners) ensure(`box ${box}`, () => {
-    const [row, col] = box.split(',').map(Number), g = svg('g', {});
-    svg('path', { d: scribblePath(row, col), pathLength: 1, class: 'draw fill', stroke: colorOf(owner), 'stroke-width': .06, opacity: .35 }, g);
-    svg('text', { x: col + .5, y: row + .5, fill: colorOf(owner) }, g).textContent = markOf(owner);
+  for (const [cell, owner] of game.owners) ensure(`cell ${cell}`, () => {
+    const g = svg('g', {}), [x, y] = game.board.cells[cell].center;
+    svg('path', { d: scribblePath(cell), pathLength: 1, class: 'draw fill', stroke: colorOf(owner), 'stroke-width': .06, opacity: .35 }, g);
+    svg('text', { x, y, fill: colorOf(owner), 'font-size': MARK_SIZE[game.shape] }, g).textContent = markOf(owner);
     ink.prepend(g);
     return g;
   });
   for (const [line, owner] of game.lines) {
     const path = ensure(line, () => svg('path', { d: linePath(line), pathLength: 1, class: 'draw', stroke: colorOf(owner) }, ink));
-    path.setAttribute('stroke-width', line === game.moves.at(-1) && !game.isOver ? .11 : .065);
+    path.setAttribute('stroke-width', line === game.moves.at(-1) && !game.isOver ? .11 * penScale : .065 * penScale);
   }
   for (const [key, node] of drawn) if (!keep.has(key)) { node.remove(); drawn.delete(key); }
 
@@ -219,6 +283,7 @@ function render() {
     node.classList.toggle('active', !game.isOver && game.currentPlayer === i);
     return node;
   }));
+  $('scores').classList.toggle('crowd', players.length > 3);
   const featured = game.isOver ? (winners.length === 1 ? winners[0] : null) : game.currentPlayer;
   $('status').textContent = featured === null ? "It's a tie!"
     : nameOf(featured) + (game.isOver ? ' wins!' : goesAgain ? ' goes again!' : "'s turn");
@@ -230,7 +295,7 @@ function render() {
   save();
 }
 function preview(line) {
-  const show = line && game.canPlay(line);
+  const show = line !== null && game.canPlay(line);
   previewPath.setAttribute('d', show ? linePath(line) : '');
   previewPath.setAttribute('stroke', colorOf(game.currentPlayer));
 }
@@ -255,17 +320,17 @@ board.onpointerup = e => {
   const line = game.lineFrom(...press, ...point(e));
   press = null;
   preview(null);
-  const closed = line && game.play(line);
+  const closed = line !== null && game.play(line);
   if (closed) { goesAgain = closed.length > 0; render(); }
 };
 board.onpointercancel = () => { press = null; preview(null); };
 board.onpointerleave = () => { if (!press) preview(null); };
 
 // Buttons
-$('setup').onsubmit = e => { e.preventDefault(); start(+new FormData(e.target).get('size')); };
+$('setup').onsubmit = e => { e.preventDefault(); start(choice('shape'), SHAPES[choice('shape')].sizes[choice('size')]); };
 function undo() { if (game?.moves.length) { game = game.undone(); goesAgain = false; render(); } }
 $('undo').onclick = undo;
-$('again').onclick = () => start(game.size);
+$('again').onclick = () => start(game.shape, game.size);
 $('new').onclick = () => { if (game.isOver || !game.moves.length) backToSetup(); else $('leave').showModal(); };
 $('confirm-leave').onclick = backToSetup;
 addEventListener('keydown', e => {
@@ -276,19 +341,22 @@ addEventListener('keydown', e => {
 function save() {
   try {
     if (!game) return localStorage.removeItem('dots');
-    const { size, playerCount, startingPlayer, moves } = game;
-    localStorage.setItem('dots', JSON.stringify({ players, nextStarter, game: { size, playerCount, startingPlayer, moves } }));
+    const { shape, size, playerCount, startingPlayer, moves } = game;
+    localStorage.setItem('dots', JSON.stringify({ players, nextStarter, game: { shape, size, playerCount, startingPlayer, moves } }));
   } catch { /* storage unavailable: play on without it */ }
 }
 renderSetup();
+renderSizes();
 try {
   const saved = JSON.parse(localStorage.getItem('dots'));
-  if (saved) {
+  if (saved?.game.shape) { // games saved before shapes existed can't be resumed
     ({ players, nextStarter } = saved);
     game = DotsGame.replay(saved.game);
     openBoard();
   }
 } catch { backToSetup(); }
+// Browsers may restore the form's choices after a refresh; keep the labels and players in step.
+addEventListener('pageshow', () => { if (!game) { setPlayerCount(+choice('count')); renderSizes(); } });
 </script>
 </body>
 </html>
