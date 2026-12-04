@@ -38,16 +38,18 @@
   fieldset { border: 0; margin: 0; padding: 0; text-align: center; }
   legend { width: 100%; padding: 0 0 6px; }
   .choices { display: flex; justify-content: center; gap: 8px; }
-  .choices label { position: relative; min-width: 48px; min-height: 48px; padding: 6px 12px; display: flex; flex-direction: column;
+  .choices label, .more { position: relative; font: inherit; color: inherit; min-width: 48px; min-height: 48px; padding: 6px 12px; display: flex; flex-direction: column;
     align-items: center; justify-content: center; line-height: 1.25; background: #fff; border: 1px solid #aeb5c0; border-radius: 8px; cursor: pointer; }
-  .choices label:hover { background: #eef1f5; }
+  .choices label:hover, .more:hover { background: #eef1f5; }
   .choices input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
   .choices label:has(:checked) { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); background: #eef1f5; }
   .choices label:has(:focus-visible) { outline: 3px solid #1a54cc; outline-offset: 2px; }
   .choices svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
   .choices small { font-size: 13px; }
-  .shapes { display: grid; grid-template-columns: repeat(4, minmax(0, 88px)); justify-content: center; }
-  .shapes label { padding: 6px 2px; }
+  .shapes { display: grid; grid-template-columns: repeat(3, minmax(0, 96px)); justify-content: center; }
+  .shapes label, .more { padding: 6px 2px; }
+  .more { cursor: pointer; border-style: dashed; }
+  .shapes:not(.open) .extra { display: none; }
 
   #game { height: 100%; display: flex; flex-direction: column; align-items: center; gap: 8px;
     padding: 12px max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
@@ -60,6 +62,16 @@
   .crowd b { font-size: 32px; }
   .score.active::after { background: currentColor; }
   #status { font: 700 24px/1.4 var(--hand); text-align: center; max-width: 100%; overflow-wrap: anywhere; }
+  #clock { width: 100%; max-width: 320px; display: flex; align-items: center; gap: 10px; }
+  #clock[hidden] { display: none; }
+  #clock i { flex: 1; height: 8px; border-radius: 4px; background: #e3e7ed; overflow: hidden; }
+  #clock i::before { content: ""; display: block; height: 100%; background: currentColor; border-radius: 4px;
+    transform-origin: left; transform: scaleX(var(--left, 1)); }
+  #clock span { min-width: 2ch; font: 700 22px/1 var(--hand); text-align: right; }
+  #clock.hurry { animation: hurry .5s ease-in-out infinite alternate; }
+  #clock.hurry span { font-size: 28px; }
+  @keyframes hurry { to { opacity: .45; } }
+  @media (prefers-reduced-motion: reduce) { #clock.hurry { animation: none; } }
   #board { flex: 1; min-height: 0; width: 100%; touch-action: none; user-select: none; -webkit-user-select: none; }
   #board path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
   #board text { font-family: var(--hand); font-weight: 700; text-anchor: middle; dominant-baseline: central; }
@@ -95,11 +107,21 @@
       <label><input type="radio" name="shape" value="square" checked><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M5 5h18v18H5z"/></svg><small>Squares</small></label>
       <label><input type="radio" name="shape" value="triangle"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M14 5l11 19H3z"/></svg><small>Triangles</small></label>
       <label><input type="radio" name="shape" value="hexagon"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M14 3l9.5 5.5v11L14 25l-9.5-5.5v-11z"/></svg><small>Honeycomb</small></label>
-      <label><input type="radio" name="shape" value="octagon"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M10 3h8l7 7v8l-7 7h-8l-7-7v-8z"/></svg><small>Octagons</small></label>
       <label><input type="radio" name="shape" value="slice"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M5 5h18v18H5zM5 5l18 18"/></svg><small>Slices</small></label>
       <label><input type="radio" name="shape" value="diamond"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M14 3l9.5 5.5v11L14 25l-9.5-5.5v-11zM4.5 8.5L14 14l9.5-5.5M14 14v11"/></svg><small>Diamonds</small></label>
-      <label><input type="radio" name="shape" value="brick"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M3 7h22v14H3zM3 14h22M11 7v7M18 14v7"/></svg><small>Bricks</small></label>
-      <label><input type="radio" name="shape" value="house"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M14 4l10 8v12H4V12z"/></svg><small>Houses</small></label>
+      <button type="button" class="more" id="more" aria-expanded="false"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M7 14h.01M14 14h.01M21 14h.01" stroke-width="4" stroke-linecap="round"/></svg><small>More</small></button>
+      <label class="extra"><input type="radio" name="shape" value="octagon"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M10 3h8l7 7v8l-7 7h-8l-7-7v-8z"/></svg><small>Octagons</small></label>
+      <label class="extra"><input type="radio" name="shape" value="brick"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M3 7h22v14H3zM3 14h22M11 7v7M18 14v7"/></svg><small>Bricks</small></label>
+      <label class="extra"><input type="radio" name="shape" value="house"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M14 4l10 8v12H4V12z"/></svg><small>Houses</small></label>
+    </div>
+  </fieldset>
+  <fieldset>
+    <legend>Timer</legend>
+    <div class="choices">
+      <label><input type="radio" name="timer" value="0" checked>Off<small>no rush</small></label>
+      <label><input type="radio" name="timer" value="10">10<small>seconds</small></label>
+      <label><input type="radio" name="timer" value="20">20<small>seconds</small></label>
+      <label><input type="radio" name="timer" value="30">30<small>seconds</small></label>
     </div>
   </fieldset>
   <fieldset>
@@ -116,6 +138,7 @@
 <main id="game" hidden>
   <div id="scores"></div>
   <div id="status" role="status"></div>
+  <div id="clock" hidden aria-hidden="true"><i></i><span></span></div>
   <svg id="board" role="img" aria-label="Game board"></svg>
   <div id="buttons">
     <button class="btn" id="undo">Undo Line</button>
@@ -139,7 +162,8 @@ const PENS = { blue: '#1a54cc', red: '#d1242e', green: '#0d8047', purple: '#8033
 const $ = id => document.getElementById(id);
 const board = $('board');
 let players = [{ name: '', pen: 'blue' }, { name: '', pen: 'red' }];
-let game = null, goesAgain = false, nextStarter = 0;
+let game = null, goesAgain = false, timedOut = false, nextStarter = 0;
+let timer = 0; // seconds per turn; 0 is no timer
 
 const nameOf = i => players[i].name.trim() || `Player ${i + 1}`;
 const colorOf = i => PENS[players[i].pen];
@@ -181,6 +205,14 @@ function renderSizes() {
     input.parentNode.querySelector('small').textContent = `${makeBoard(choice('shape'), sizes[i]).cells.length} ${plural}`;
   });
 }
+/** The shapes we play less sit behind More. Closing it while one is picked goes back to squares. */
+function showMoreShapes(open) {
+  document.querySelector('.shapes').classList.toggle('open', open);
+  $('more').setAttribute('aria-expanded', open);
+  $('more').querySelector('small').textContent = open ? 'Fewer' : 'More';
+  if (!open && document.querySelector('.extra :checked')) { document.querySelector('[name=shape][value=square]').checked = true; renderSizes(); }
+}
+$('more').onclick = () => showMoreShapes($('more').getAttribute('aria-expanded') !== 'true');
 /** Newcomers get the first pen nobody is holding. */
 function setPlayerCount(count) {
   while (players.length > count) players.pop();
@@ -195,11 +227,12 @@ $('setup').onchange = e => {
 function start(shape, size) {
   game = new DotsGame(shape, size, players.length, nextStarter);
   nextStarter = (nextStarter + 1) % players.length;
-  goesAgain = false;
+  goesAgain = timedOut = false;
   openBoard();
 }
 function backToSetup() {
   game = null;
+  stopClock();
   nextStarter = 0;
   save();
   $('game').hidden = true;
@@ -302,15 +335,50 @@ function render() {
   }));
   $('scores').classList.toggle('crowd', players.length > 3);
   const featured = game.isOver ? (winners.length === 1 ? winners[0] : null) : game.currentPlayer;
-  $('status').textContent = featured === null ? "It's a tie!"
-    : nameOf(featured) + (game.isOver ? ' wins!' : goesAgain ? ' goes again!' : "'s turn");
+  $('status').textContent = (timedOut && !game.isOver ? "Time's up! " : '') + (featured === null ? "It's a tie!"
+    : nameOf(featured) + (game.isOver ? ' wins!' : goesAgain ? ' goes again!' : "'s turn"));
   $('status').style.color = featured === null ? '' : colorOf(featured);
   $('undo').disabled = !game.moves.length;
   $('again').hidden = !game.isOver;
   board.setAttribute('aria-label', `Game board, ${game.lines.size} lines drawn`);
   preview(null);
   save();
+  startClock();
 }
+
+// Turn timer: every turn, including a go-again, gets the full time. Run out and a random line is drawn for you.
+let deadline = 0, tick = null;
+function startClock() {
+  clearInterval(tick);
+  tick = null;
+  $('clock').hidden = !timer;
+  if (timer && game && !game.isOver && !$('leave').open && !document.hidden) {
+    deadline = performance.now() + timer * 1000;
+    tick = setInterval(showClock, 100);
+  }
+  showClock();
+}
+function stopClock() { clearInterval(tick); tick = null; showClock(); }
+function showClock() {
+  const clock = $('clock'), left = Math.max(0, deadline - performance.now());
+  clock.style.visibility = tick ? '' : 'hidden';
+  if (!tick) return;
+  if (!left) return timeUp();
+  clock.style.color = colorOf(game.currentPlayer);
+  clock.style.setProperty('--left', left / (timer * 1000));
+  clock.querySelector('span').textContent = Math.ceil(left / 1000);
+  clock.classList.toggle('hurry', left <= 5000);
+}
+function timeUp() {
+  press = null;
+  const open = [...game.board.lines.keys()].filter(line => game.canPlay(line));
+  goesAgain = game.play(open[Math.floor(Math.random() * open.length)]).length > 0;
+  timedOut = true;
+  render();
+}
+// No ticking while the phone is locked or the Leave Game question is up; coming back starts a fresh turn.
+document.addEventListener('visibilitychange', () => { if (game && !$('game').hidden) document.hidden ? stopClock() : startClock(); });
+$('leave').addEventListener('close', () => { if (game && !$('game').hidden) startClock(); });
 function preview(line) {
   const show = line !== null && game.canPlay(line);
   previewPath.setAttribute('d', show ? linePath(line) : '');
@@ -338,17 +406,17 @@ board.onpointerup = e => {
   press = null;
   preview(null);
   const closed = line !== null && game.play(line);
-  if (closed) { goesAgain = closed.length > 0; render(); }
+  if (closed) { goesAgain = closed.length > 0; timedOut = false; render(); }
 };
 board.onpointercancel = () => { press = null; preview(null); };
 board.onpointerleave = () => { if (!press) preview(null); };
 
 // Buttons
-$('setup').onsubmit = e => { e.preventDefault(); start(choice('shape'), SHAPES[choice('shape')].sizes[choice('size')]); };
-function undo() { if (game?.moves.length) { game = game.undone(); goesAgain = false; render(); } }
+$('setup').onsubmit = e => { e.preventDefault(); timer = +choice('timer'); start(choice('shape'), SHAPES[choice('shape')].sizes[choice('size')]); };
+function undo() { if (game?.moves.length) { game = game.undone(); goesAgain = timedOut = false; render(); } }
 $('undo').onclick = undo;
 $('again').onclick = () => start(game.shape, game.size);
-$('new').onclick = () => { if (game.isOver || !game.moves.length) backToSetup(); else $('leave').showModal(); };
+$('new').onclick = () => { if (game.isOver || !game.moves.length) backToSetup(); else { $('leave').showModal(); stopClock(); } };
 $('confirm-leave').onclick = backToSetup;
 addEventListener('keydown', e => {
   if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key === 'z' && game && !$('leave').open) { e.preventDefault(); undo(); }
@@ -359,7 +427,7 @@ function save() {
   try {
     if (!game) return localStorage.removeItem('dots');
     const { shape, size, playerCount, startingPlayer, moves } = game;
-    localStorage.setItem('dots', JSON.stringify({ players, nextStarter, game: { shape, size, playerCount, startingPlayer, moves } }));
+    localStorage.setItem('dots', JSON.stringify({ players, nextStarter, timer, game: { shape, size, playerCount, startingPlayer, moves } }));
   } catch { /* storage unavailable: play on without it */ }
 }
 renderSetup();
@@ -368,12 +436,20 @@ try {
   const saved = JSON.parse(localStorage.getItem('dots'));
   if (saved?.game.shape) { // games saved before shapes existed can't be resumed
     ({ players, nextStarter } = saved);
+    timer = saved.timer || 0;
+    document.querySelector(`[name=timer][value="${timer}"]`).checked = true;
+    if (SHAPES[saved.game.shape] && document.querySelector(`.extra [value="${saved.game.shape}"]`)) showMoreShapes(true);
     game = DotsGame.replay(saved.game);
     openBoard();
   }
 } catch { backToSetup(); }
 // Browsers may restore the form's choices after a refresh; keep the labels and players in step.
-addEventListener('pageshow', () => { if (!game) { setPlayerCount(+choice('count')); renderSizes(); } });
+addEventListener('pageshow', () => {
+  if (game) return;
+  setPlayerCount(+choice('count'));
+  if (document.querySelector('.extra :checked')) showMoreShapes(true);
+  renderSizes();
+});
 </script>
 </body>
 </html>
